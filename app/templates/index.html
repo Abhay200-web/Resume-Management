@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Resume Management</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<h1>Resume Management Dashboard</h1>
+
+<h2>Upload Resume</h2>
+<form id="uploadForm">
+    <input type="text" name="full_name" placeholder="Full Name" required>
+    <input type="date" name="dob" required>
+    <input type="text" name="contact_number" placeholder="Contact Number" required>
+    <input type="text" name="contact_address" placeholder="Address" required>
+    <input type="text" name="education" placeholder="Education" required>
+    <input type="number" name="graduation_year" placeholder="Graduation Year" required>
+    <input type="number" step="0.1" name="years_of_experience" placeholder="Experience (Years)" required>
+    <input type="text" name="skills" placeholder="Skills (comma separated)" required>
+    <input type="file" name="resume" required>
+    <button type="submit">Upload</button>
+</form>
+
+<hr>
+
+<h2>Search Candidates</h2>
+<input type="text" id="skillFilter" placeholder="Skill">
+<input type="number" id="expFilter" placeholder="Min Experience">
+<input type="number" id="gradFilter" placeholder="Graduation Year">
+<button onclick="loadCandidates()">Search</button>
+
+<h2>Candidate List</h2>
+<table border="1" id="candidateTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Skills</th>
+            <th>Experience</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+document.getElementById("uploadForm").onsubmit = async function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+
+    const response = await fetch("/candidates/", {
+        method: "POST",
+        body: formData
+    });
+
+    if(response.ok) {
+        alert("Uploaded successfully");
+        loadCandidates();
+        this.reset();
+    } else {
+        alert("Upload failed");
+    }
+};
+
+async function loadCandidates() {
+    let url = "/candidates/?";
+
+    const skill = document.getElementById("skillFilter").value;
+    const exp = document.getElementById("expFilter").value;
+    const grad = document.getElementById("gradFilter").value;
+
+    if(skill) url += `skill=${skill}&`;
+    if(exp) url += `experience=${exp}&`;
+    if(grad) url += `graduation_year=${grad}`;
+
+    const response = await fetch(url);
+    const data = await response.json();
+
+    const tbody = document.querySelector("#candidateTable tbody");
+    tbody.innerHTML = "";
+
+    data.forEach(candidate => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${candidate.id}</td>
+                <td>${candidate.full_name}</td>
+                <td>${candidate.skills}</td>
+                <td>${candidate.years_of_experience}</td>
+                <td>
+                    <button onclick="deleteCandidate(${candidate.id})">Delete</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+async function deleteCandidate(id) {
+    if(confirm("Are you sure?")) {
+        await fetch(`/candidates/${id}`, { method: "DELETE" });
+        loadCandidates();
+    }
+}
+
+loadCandidates();
+</script>
+
+</body>
+</html>
